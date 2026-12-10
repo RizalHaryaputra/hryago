@@ -31,9 +31,9 @@
           <p class="page-subtitle">Buat, kelola, dan unduh QR Code untuk {{ base_url }}.</p>
         </div>
         <div class="summary-strip" aria-live="polite">
-          <span>Total tautan: <strong x-text="summary.total_links">0</strong></span>
-          <span>Aktif: <strong x-text="summary.active_links">0</strong></span>
-          <span>Total klik: <strong x-text="summary.total_clicks">0</strong></span>
+          <span class="summary-item">Total tautan <strong x-text="summary.total_links">0</strong></span>
+          <span class="summary-item">Aktif <strong x-text="summary.active_links">0</strong></span>
+          <span class="summary-item">Total klik <strong x-text="summary.total_clicks">0</strong></span>
         </div>
       </section>
 
@@ -42,54 +42,59 @@
 
       <section class="panel composer-panel" aria-labelledby="composer-heading">
         <h2 id="composer-heading" class="panel-heading">Buat Tautan Baru</h2>
-        <form @submit.prevent="createLink()" class="composer-grid">
-          <div class="field composer-url-field">
-            <label for="new-target-url">URL Tujuan</label>
-            <input
-              id="new-target-url"
-              type="url"
-              class="input input-mono"
-              placeholder="https://contoh.com/halaman"
-              x-model="createForm.target_url"
-              required
-            >
-          </div>
-          <div class="field">
-            <label for="new-slug">Slug Kustom (opsional)</label>
-            <div class="slug-input-wrap">
-              <span class="slug-prefix">/</span>
+        <form @submit.prevent="createLink()" class="composer-form">
+          <div class="composer-primary-row">
+            <div class="field">
+              <label for="new-target-url">URL Tujuan</label>
               <input
-                id="new-slug"
-                type="text"
+                id="new-target-url"
+                type="url"
                 class="input input-mono"
-                placeholder="acak 5 karakter"
-                x-model="createForm.slug"
+                placeholder="https://contoh.com/halaman"
+                x-model="createForm.target_url"
+                required
               >
             </div>
+            <div>
+              <button type="submit" class="btn btn-primary" :disabled="submitting" style="width: 100%; min-width: 148px;">
+                <span x-text="submitting ? 'Menyimpan...' : 'Buat Tautan'">Buat Tautan</span>
+              </button>
+            </div>
           </div>
-          <div class="field">
-            <label for="new-title">Catatan (opsional)</label>
-            <input
-              id="new-title"
-              type="text"
-              class="input"
-              placeholder="Catatan pengingat"
-              x-model="createForm.title"
-            >
-          </div>
-          <div class="field">
-            <label for="new-expires">Kedaluwarsa (opsional)</label>
-            <input
-              id="new-expires"
-              type="datetime-local"
-              class="input"
-              x-model="createForm.expires_at"
-            >
-          </div>
-          <div>
-            <button type="submit" class="btn btn-primary" :disabled="submitting" style="width: 100%;">
-              <span x-text="submitting ? 'Menyimpan...' : 'Buat Tautan'">Buat Tautan</span>
-            </button>
+
+          <div class="composer-optional-row">
+            <div class="field">
+              <label for="new-slug">Slug Kustom (opsional)</label>
+              <div class="slug-input-wrap">
+                <span class="slug-prefix">/</span>
+                <input
+                  id="new-slug"
+                  type="text"
+                  class="input input-mono"
+                  placeholder="otomatis 5 karakter"
+                  x-model="createForm.slug"
+                >
+              </div>
+            </div>
+            <div class="field">
+              <label for="new-title">Catatan (opsional)</label>
+              <input
+                id="new-title"
+                type="text"
+                class="input"
+                placeholder="Misal: CV 2026 atau Demo App"
+                x-model="createForm.title"
+              >
+            </div>
+            <div class="field">
+              <label for="new-expires">Kedaluwarsa (opsional)</label>
+              <input
+                id="new-expires"
+                type="datetime-local"
+                class="input"
+                x-model="createForm.expires_at"
+              >
+            </div>
           </div>
         </form>
       </section>
@@ -156,8 +161,8 @@
                   <th scope="col">Slug &amp; Catatan</th>
                   <th scope="col">URL Tujuan</th>
                   <th scope="col">Status</th>
-                  <th scope="col">Klik</th>
-                  <th scope="col">Aksi</th>
+                  <th scope="col" class="col-num">Klik</th>
+                  <th scope="col" class="col-actions">Aksi</th>
                 </tr>
               </thead>
               <tbody>
@@ -178,19 +183,20 @@
                         x-text="statusLabel(link.status)"
                       ></span>
                     </td>
-                    <td>
+                    <td class="col-num">
                       <span class="clicks-num" x-text="link.clicks"></span>
                     </td>
-                    <td>
+                    <td class="col-actions">
                       <div class="row-actions">
                         <button type="button" class="btn btn-sm" @click="copyLink(link)">
                           <span x-text="copiedId === link.id ? 'Tersalin' : 'Salin'"></span>
                         </button>
                         <button type="button" class="btn btn-sm" @click="openQrModal(link)">QR</button>
                         <button type="button" class="btn btn-sm" @click="openAnalyticsModal(link)">Statistik</button>
-                        <button type="button" class="btn btn-sm" @click="openEditModal(link)">Edit</button>
-                        <button type="button" class="btn btn-sm" @click="toggleActive(link)" x-text="link.is_active ? 'Nonaktifkan' : 'Aktifkan'"></button>
-                        <button type="button" class="btn btn-sm btn-danger" @click="openDeleteModal(link)">Hapus</button>
+                        <span class="action-divider" aria-hidden="true"></span>
+                        <button type="button" class="btn btn-sm btn-text" @click="openEditModal(link)">Edit</button>
+                        <button type="button" class="btn btn-sm btn-text" @click="toggleActive(link)" x-text="link.is_active ? 'Jeda' : 'Aktifkan'"></button>
+                        <button type="button" class="btn btn-sm btn-text-danger" @click="openDeleteModal(link)">Hapus</button>
                       </div>
                     </td>
                   </tr>

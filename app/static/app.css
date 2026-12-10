@@ -1,4 +1,5 @@
 :root {
+  color-scheme: light;
   --bg: #F7F5F0;
   --surface: #FFFFFF;
   --surface-muted: #EFECE5;
@@ -25,6 +26,7 @@
 }
 
 [data-theme="dark"] {
+  color-scheme: dark;
   --bg: #141311;
   --surface: #1E1C19;
   --surface-muted: #282521;
@@ -129,7 +131,7 @@ select:disabled {
 
 .container {
   width: 100%;
-  max-width: 1120px;
+  max-width: 1180px;
   margin-inline: auto;
   padding-inline: clamp(1rem, 3vw, 2rem);
 }
@@ -227,9 +229,40 @@ select:disabled {
 }
 
 .btn-sm {
-  min-height: 44px;
-  padding: 0.45rem 0.75rem;
-  font-size: 0.84rem;
+  min-height: 36px;
+  padding: 0.35rem 0.68rem;
+  font-size: 0.82rem;
+}
+
+.btn-text {
+  border-color: transparent;
+  background: transparent;
+  color: var(--ink-muted);
+}
+
+.btn-text:hover:not(:disabled) {
+  background: var(--surface-muted);
+  border-color: var(--border);
+  color: var(--ink);
+}
+
+.btn-text-danger {
+  border-color: transparent;
+  background: transparent;
+  color: var(--err-ink);
+}
+
+.btn-text-danger:hover:not(:disabled) {
+  background: var(--err-bg);
+  border-color: var(--err-border);
+}
+
+@media (max-width: 979px), (pointer: coarse) {
+  .btn-sm {
+    min-height: 44px;
+    padding: 0.45rem 0.78rem;
+    font-size: 0.84rem;
+  }
 }
 
 .btn-ghost {
@@ -274,13 +307,25 @@ main.main-content {
 .summary-strip {
   display: flex;
   flex-wrap: wrap;
-  gap: 1.25rem;
-  font-family: var(--font-mono);
-  font-size: 0.85rem;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.summary-item {
+  display: inline-flex;
+  align-items: baseline;
+  gap: 0.4rem;
+  padding: 0.35rem 0.7rem;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  font-size: 0.84rem;
   color: var(--ink-muted);
 }
 
-.summary-strip strong {
+.summary-item strong {
+  font-family: var(--font-mono);
+  font-size: 0.9rem;
   color: var(--ink);
   font-weight: 600;
 }
@@ -303,28 +348,33 @@ main.main-content {
   font-weight: 700;
 }
 
-.composer-grid {
-  display: grid;
-  grid-template-columns: 1fr;
+.composer-form {
+  display: flex;
+  flex-direction: column;
   gap: 0.9rem;
 }
 
-@media (min-width: 680px) {
-  .composer-grid {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-  .composer-url-field {
-    grid-column: 1 / -1;
-  }
+.composer-primary-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
 }
 
-@media (min-width: 980px) {
-  .composer-grid {
-    grid-template-columns: 2.2fr 1.1fr 1.1fr 1fr auto;
+.composer-optional-row {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.75rem;
+  padding-top: 0.75rem;
+  border-top: 1px solid var(--border);
+}
+
+@media (min-width: 680px) {
+  .composer-primary-row {
+    grid-template-columns: 1fr auto;
     align-items: end;
   }
-  .composer-url-field {
-    grid-column: auto;
+  .composer-optional-row {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
   }
 }
 
@@ -508,6 +558,7 @@ main.main-content {
   background: var(--surface-muted);
   padding: 0.75rem 1rem;
   border-bottom: 1px solid var(--border);
+  white-space: nowrap;
 }
 
 .roster-table td {
@@ -516,8 +567,27 @@ main.main-content {
   vertical-align: middle;
 }
 
+.roster-table tbody tr {
+  transition: background-color 120ms ease;
+}
+
+.roster-table tbody tr:hover {
+  background: var(--surface-muted);
+}
+
 .roster-table tbody tr:last-child td {
   border-bottom: 0;
+}
+
+.col-num {
+  text-align: right;
+  white-space: nowrap;
+}
+
+.col-actions {
+  text-align: right;
+  width: 1%;
+  white-space: nowrap;
 }
 
 .slug-link {
@@ -544,9 +614,9 @@ main.main-content {
 .target-url {
   display: block;
   font-family: var(--font-mono);
-  font-size: 0.8rem;
+  font-size: 0.82rem;
   color: var(--ink-muted);
-  max-width: 340px;
+  max-width: 360px;
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
@@ -591,6 +661,20 @@ main.main-content {
   display: flex;
   flex-wrap: wrap;
   gap: 0.4rem;
+}
+
+.roster-table .row-actions {
+  flex-wrap: nowrap;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.35rem;
+}
+
+.action-divider {
+  width: 1px;
+  height: 20px;
+  background: var(--border);
+  margin-inline: 0.15rem;
 }
 
 /* Mobile card */
