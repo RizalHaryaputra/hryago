@@ -1,0 +1,12 @@
+services:
+  hryago:
+    build: .
+    container_name: hryago-shortlink
+    restart: unless-stopped
+    ports:
+      - "8085:8085"
+    volumes:
+      - /srv/nas/shortlink/data:/app/data
+    env_file:
+      - .env
+    mem_limit: 128m

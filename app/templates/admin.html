@@ -1,0 +1,691 @@
+{% extends "base.html" %}
+{% block title %}Dashboard Tautan | go.hryalabs.web.id{% endblock %}
+
+{% block head_extra %}
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.14.8/dist/cdn.min.js"></script>
+{% endblock %}
+
+{% block body %}
+<div x-data="shortlinkApp()" x-init="init()" @keydown.escape.window="closeModals()">
+  <header class="site-header">
+    <div class="container header-inner">
+      <div class="brand-group">
+        <a href="/admin" class="wordmark"><span class="wordmark-slash">/</span>go.hryalabs</a>
+      </div>
+      <nav class="header-nav" aria-label="Navigasi admin">
+        <button type="button" class="btn btn-sm" onclick="window.toggleHryagoTheme()">
+          <span data-theme-label>Mode Gelap</span>
+        </button>
+        <form method="post" action="/logout" style="margin: 0;">
+          <button type="submit" class="btn btn-sm">Keluar ({{ user }})</button>
+        </form>
+      </nav>
+    </div>
+  </header>
+
+  <main id="main-content" class="main-content">
+    <div class="container">
+      <section class="page-intro">
+        <div>
+          <h1 class="page-title">Indeks Tautan Pendek</h1>
+          <p class="page-subtitle">Buat, kelola, dan unduh QR Code untuk {{ base_url }}.</p>
+        </div>
+        <div class="summary-strip" aria-live="polite">
+          <span>Total tautan: <strong x-text="summary.total_links">0</strong></span>
+          <span>Aktif: <strong x-text="summary.active_links">0</strong></span>
+          <span>Total klik: <strong x-text="summary.total_clicks">0</strong></span>
+        </div>
+      </section>
+
+      <div x-show="notice" x-cloak class="alert alert-success" role="status" aria-live="polite" x-text="notice"></div>
+      <div x-show="formError" x-cloak class="alert alert-error" role="alert" x-text="formError"></div>
+
+      <section class="panel composer-panel" aria-labelledby="composer-heading">
+        <h2 id="composer-heading" class="panel-heading">Buat Tautan Baru</h2>
+        <form @submit.prevent="createLink()" class="composer-grid">
+          <div class="field composer-url-field">
+            <label for="new-target-url">URL Tujuan</label>
+            <input
+              id="new-target-url"
+              type="url"
+              class="input input-mono"
+              placeholder="https://contoh.com/halaman"
+              x-model="createForm.target_url"
+              required
+            >
+          </div>
+          <div class="field">
+            <label for="new-slug">Slug Kustom (opsional)</label>
+            <div class="slug-input-wrap">
+              <span class="slug-prefix">/</span>
+              <input
+                id="new-slug"
+                type="text"
+                class="input input-mono"
+                placeholder="acak 5 karakter"
+                x-model="createForm.slug"
+              >
+            </div>
+          </div>
+          <div class="field">
+            <label for="new-title">Catatan (opsional)</label>
+            <input
+              id="new-title"
+              type="text"
+              class="input"
+              placeholder="Catatan pengingat"
+              x-model="createForm.title"
+            >
+          </div>
+          <div class="field">
+            <label for="new-expires">Kedaluwarsa (opsional)</label>
+            <input
+              id="new-expires"
+              type="datetime-local"
+              class="input"
+              x-model="createForm.expires_at"
+            >
+          </div>
+          <div>
+            <button type="submit" class="btn btn-primary" :disabled="submitting" style="width: 100%;">
+              <span x-text="submitting ? 'Menyimpan...' : 'Buat Tautan'">Buat Tautan</span>
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section aria-labelledby="roster-heading">
+        <h2 id="roster-heading" class="sr-only">Daftar Tautan</h2>
+
+        <div class="roster-toolbar">
+          <div class="field search-wrap">
+            <label for="search-links" class="sr-only">Cari slug, catatan, atau URL tujuan</label>
+            <input
+              id="search-links"
+              type="search"
+              class="input"
+              placeholder="Cari slug, catatan, atau URL tujuan..."
+              x-model="search"
+              @input.debounce.200ms="fetchLinks()"
+            >
+          </div>
+          <div class="filter-tabs" role="group" aria-label="Filter status tautan">
+            <button type="button" class="filter-tab" :aria-pressed="statusFilter === 'all'" @click="setFilter('all')">Semua</button>
+            <button type="button" class="filter-tab" :aria-pressed="statusFilter === 'active'" @click="setFilter('active')">Aktif</button>
+            <button type="button" class="filter-tab" :aria-pressed="statusFilter === 'inactive'" @click="setFilter('inactive')">Nonaktif</button>
+            <button type="button" class="filter-tab" :aria-pressed="statusFilter === 'expired'" @click="setFilter('expired')">Kedaluwarsa</button>
+          </div>
+        </div>
+
+        <template x-if="loading">
+          <div class="state-box" role="status" aria-live="polite">
+            <p class="state-title">Memuat daftar tautan...</p>
+            <p class="state-desc">Mengambil data terbaru dari database.</p>
+          </div>
+        </template>
+
+        <template x-if="!loading && loadError">
+          <div class="state-box" role="alert">
+            <p class="state-title">Gagal memuat daftar tautan</p>
+            <p class="state-desc" x-text="loadError"></p>
+            <button type="button" class="btn btn-primary" @click="fetchLinks()">Muat Ulang</button>
+          </div>
+        </template>
+
+        <template x-if="!loading && !loadError && links.length === 0 && summary.total_links === 0">
+          <div class="state-box">
+            <p class="state-title">Belum ada tautan tersimpan</p>
+            <p class="state-desc">Tempel URL tujuan pada formulir di atas untuk membuat shortlink pertama.</p>
+          </div>
+        </template>
+
+        <template x-if="!loading && !loadError && links.length === 0 && summary.total_links > 0">
+          <div class="state-box">
+            <p class="state-title">Tidak ada tautan yang cocok</p>
+            <p class="state-desc">Ubah kata kunci pencarian atau pilih status lain untuk melihat tautan Anda.</p>
+            <button type="button" class="btn" @click="resetFilters()">Reset Filter</button>
+          </div>
+        </template>
+
+        <!-- Desktop routing table -->
+        <div class="links-desktop" x-show="!loading && !loadError && links.length > 0" x-cloak>
+          <div class="roster-table-wrap">
+            <table class="roster-table">
+              <thead>
+                <tr>
+                  <th scope="col">Slug &amp; Catatan</th>
+                  <th scope="col">URL Tujuan</th>
+                  <th scope="col">Status</th>
+                  <th scope="col">Klik</th>
+                  <th scope="col">Aksi</th>
+                </tr>
+              </thead>
+              <tbody>
+                <template x-for="link in links" :key="link.id">
+                  <tr>
+                    <td>
+                      <a :href="'/' + link.slug" target="_blank" rel="noopener noreferrer" class="slug-link" x-text="'/' + link.slug"></a>
+                      <span class="link-title" x-show="link.title" x-text="link.title"></span>
+                    </td>
+                    <td>
+                      <span class="target-url" :title="link.target_url" x-text="link.target_url"></span>
+                      <span class="field-hint" x-show="link.expires_at" x-text="'Kedaluwarsa: ' + formatDate(link.expires_at)"></span>
+                    </td>
+                    <td>
+                      <span
+                        class="status-tag"
+                        :class="'status-' + link.status"
+                        x-text="statusLabel(link.status)"
+                      ></span>
+                    </td>
+                    <td>
+                      <span class="clicks-num" x-text="link.clicks"></span>
+                    </td>
+                    <td>
+                      <div class="row-actions">
+                        <button type="button" class="btn btn-sm" @click="copyLink(link)">
+                          <span x-text="copiedId === link.id ? 'Tersalin' : 'Salin'"></span>
+                        </button>
+                        <button type="button" class="btn btn-sm" @click="openQrModal(link)">QR</button>
+                        <button type="button" class="btn btn-sm" @click="openAnalyticsModal(link)">Statistik</button>
+                        <button type="button" class="btn btn-sm" @click="openEditModal(link)">Edit</button>
+                        <button type="button" class="btn btn-sm" @click="toggleActive(link)" x-text="link.is_active ? 'Nonaktifkan' : 'Aktifkan'"></button>
+                        <button type="button" class="btn btn-sm btn-danger" @click="openDeleteModal(link)">Hapus</button>
+                      </div>
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <!-- Mobile and tablet card reflow -->
+        <div class="links-mobile" x-show="!loading && !loadError && links.length > 0" x-cloak>
+          <template x-for="link in links" :key="'m-' + link.id">
+            <article class="link-card">
+              <div class="link-card-head">
+                <div style="min-width: 0;">
+                  <a :href="'/' + link.slug" target="_blank" rel="noopener noreferrer" class="slug-link" x-text="'/' + link.slug"></a>
+                  <span class="link-title" x-show="link.title" x-text="link.title"></span>
+                </div>
+                <span class="status-tag" :class="'status-' + link.status" x-text="statusLabel(link.status)"></span>
+              </div>
+              <span class="target-url" x-text="link.target_url"></span>
+              <div class="link-card-meta">
+                <span>Klik: <strong class="clicks-num" x-text="link.clicks"></strong></span>
+                <span x-show="link.expires_at" x-text="'Kedaluwarsa: ' + formatDate(link.expires_at)"></span>
+              </div>
+              <div class="row-actions">
+                <button type="button" class="btn btn-sm" @click="copyLink(link)">
+                  <span x-text="copiedId === link.id ? 'Tersalin' : 'Salin'"></span>
+                </button>
+                <button type="button" class="btn btn-sm" @click="openQrModal(link)">QR</button>
+                <button type="button" class="btn btn-sm" @click="openAnalyticsModal(link)">Statistik</button>
+                <button type="button" class="btn btn-sm" @click="openEditModal(link)">Edit</button>
+                <button type="button" class="btn btn-sm" @click="toggleActive(link)" x-text="link.is_active ? 'Nonaktifkan' : 'Aktifkan'"></button>
+                <button type="button" class="btn btn-sm btn-danger" @click="openDeleteModal(link)">Hapus</button>
+              </div>
+            </article>
+          </template>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container footer-inner">
+      <span>{{ base_host }}</span>
+      <span>SQLite WAL + QR On-The-Fly</span>
+    </div>
+  </footer>
+
+  <!-- QR Code Modal -->
+  <div class="modal-backdrop" x-show="qrModal" x-cloak @click.self="closeModals()" role="dialog" aria-modal="true" aria-labelledby="qr-modal-title">
+    <div class="modal-card" x-show="qrModal">
+      <div class="modal-header">
+        <h2 id="qr-modal-title" class="modal-title" x-text="qrModal ? 'QR Code /' + qrModal.slug : 'QR Code'"></h2>
+        <button type="button" class="btn btn-sm btn-ghost" aria-label="Tutup dialog QR" @click="closeModals()">Tutup</button>
+      </div>
+      <template x-if="qrModal">
+        <div>
+          <div class="qr-preview-box">
+            <img
+              class="qr-preview-img"
+              :src="'/api/qr/' + encodeURIComponent(qrModal.slug) + '?format=svg&scale=8'"
+              :alt="'QR Code untuk ' + qrModal.short_url"
+              width="220"
+              height="220"
+            >
+            <span class="input-mono" style="word-break: break-all; text-align: center;" x-text="qrModal.short_url"></span>
+          </div>
+          <div class="modal-footer">
+            <a :href="'/api/qr/' + encodeURIComponent(qrModal.slug) + '?format=svg&download=1'" class="btn">Unduh SVG</a>
+            <a :href="'/api/qr/' + encodeURIComponent(qrModal.slug) + '?format=png&scale=12&download=1'" class="btn btn-primary">Unduh PNG</a>
+          </div>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- Analytics Modal -->
+  <div class="modal-backdrop" x-show="analyticsModal" x-cloak @click.self="closeModals()" role="dialog" aria-modal="true" aria-labelledby="analytics-modal-title">
+    <div class="modal-card" x-show="analyticsModal">
+      <div class="modal-header">
+        <h2 id="analytics-modal-title" class="modal-title" x-text="analyticsTarget ? 'Statistik /' + analyticsTarget.slug : 'Statistik'"></h2>
+        <button type="button" class="btn btn-sm btn-ghost" aria-label="Tutup dialog statistik" @click="closeModals()">Tutup</button>
+      </div>
+
+      <template x-if="analyticsLoading">
+        <p class="page-subtitle">Memuat data klik...</p>
+      </template>
+
+      <template x-if="!analyticsLoading && analyticsError">
+        <div class="alert alert-error" role="alert" x-text="analyticsError"></div>
+      </template>
+
+      <template x-if="!analyticsLoading && analyticsData">
+        <div>
+          <div class="analytics-grid">
+            <div class="analytics-stat">
+              <div class="analytics-stat-label">Desktop</div>
+              <div class="analytics-stat-value" x-text="analyticsData.devices.Desktop || 0"></div>
+            </div>
+            <div class="analytics-stat">
+              <div class="analytics-stat-label">Mobile</div>
+              <div class="analytics-stat-value" x-text="analyticsData.devices.Mobile || 0"></div>
+            </div>
+          </div>
+
+          <h3 class="panel-heading" style="margin-top: 1rem;">Asal Klik (Referer)</h3>
+          <template x-if="analyticsData.referers.length === 0">
+            <p class="page-subtitle">Belum ada klik tercatat untuk tautan ini.</p>
+          </template>
+          <ul class="log-list" x-show="analyticsData.referers.length > 0">
+            <template x-for="ref in analyticsData.referers" :key="ref.name">
+              <li>
+                <span x-text="ref.name"></span>
+                <strong class="clicks-num" x-text="ref.count"></strong>
+              </li>
+            </template>
+          </ul>
+
+          <h3 class="panel-heading" style="margin-top: 1.25rem;">Klik Terbaru</h3>
+          <template x-if="analyticsData.recent_clicks.length === 0">
+            <p class="page-subtitle">Riwayat klik akan tampil di sini setelah tautan dibuka.</p>
+          </template>
+          <ul class="log-list" x-show="analyticsData.recent_clicks.length > 0">
+            <template x-for="(entry, idx) in analyticsData.recent_clicks" :key="idx">
+              <li>
+                <span x-text="entry.referer + ' (' + entry.device_type + ')'"></span>
+                <span class="field-hint input-mono" x-text="formatDate(entry.clicked_at)"></span>
+              </li>
+            </template>
+          </ul>
+        </div>
+      </template>
+    </div>
+  </div>
+
+  <!-- Edit Modal -->
+  <div class="modal-backdrop" x-show="editModal" x-cloak @click.self="closeModals()" role="dialog" aria-modal="true" aria-labelledby="edit-modal-title">
+    <div class="modal-card" x-show="editModal">
+      <div class="modal-header">
+        <h2 id="edit-modal-title" class="modal-title">Edit Tautan</h2>
+        <button type="button" class="btn btn-sm btn-ghost" aria-label="Tutup dialog edit" @click="closeModals()">Tutup</button>
+      </div>
+      <div x-show="editError" x-cloak class="alert alert-error" role="alert" x-text="editError"></div>
+      <form @submit.prevent="saveEdit()" style="display: flex; flex-direction: column; gap: 0.9rem;">
+        <div class="field">
+          <label for="edit-slug">Slug</label>
+          <div class="slug-input-wrap">
+            <span class="slug-prefix">/</span>
+            <input id="edit-slug" type="text" class="input input-mono" x-model="editForm.slug" required>
+          </div>
+        </div>
+        <div class="field">
+          <label for="edit-target-url">URL Tujuan</label>
+          <input id="edit-target-url" type="url" class="input input-mono" x-model="editForm.target_url" required>
+        </div>
+        <div class="field">
+          <label for="edit-title">Catatan</label>
+          <input id="edit-title" type="text" class="input" x-model="editForm.title">
+        </div>
+        <div class="field">
+          <label for="edit-expires">Kedaluwarsa (kosongkan jika tanpa batas)</label>
+          <input id="edit-expires" type="datetime-local" class="input" x-model="editForm.expires_at">
+        </div>
+        <div class="modal-footer">
+          <button type="button" class="btn" @click="closeModals()">Batal</button>
+          <button type="submit" class="btn btn-primary" :disabled="savingEdit">
+            <span x-text="savingEdit ? 'Menyimpan...' : 'Simpan Perubahan'">Simpan Perubahan</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Delete Confirmation Modal -->
+  <div class="modal-backdrop" x-show="deleteModal" x-cloak @click.self="closeModals()" role="dialog" aria-modal="true" aria-labelledby="delete-modal-title">
+    <div class="modal-card" x-show="deleteModal">
+      <div class="modal-header">
+        <h2 id="delete-modal-title" class="modal-title">Hapus Tautan</h2>
+        <button type="button" class="btn btn-sm btn-ghost" aria-label="Tutup dialog hapus" @click="closeModals()">Tutup</button>
+      </div>
+      <p class="page-subtitle" x-show="deleteModal">
+        Tautan <strong class="input-mono" x-text="deleteModal ? '/' + deleteModal.slug : ''"></strong> beserta seluruh riwayat kliknya akan dihapus permanen.
+      </p>
+      <div class="modal-footer">
+        <button type="button" class="btn" @click="closeModals()">Batal</button>
+        <button type="button" class="btn btn-danger" :disabled="deleting" @click="confirmDelete()">
+          <span x-text="deleting ? 'Menghapus...' : 'Hapus Permanen'">Hapus Permanen</span>
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  function shortlinkApp() {
+    return {
+      links: [],
+      summary: { total_links: 0, active_links: 0, total_clicks: 0 },
+      search: "",
+      statusFilter: "all",
+      loading: true,
+      loadError: "",
+      notice: "",
+      formError: "",
+      submitting: false,
+      copiedId: null,
+      createForm: { target_url: "", slug: "", title: "", expires_at: "" },
+      qrModal: null,
+      analyticsModal: false,
+      analyticsTarget: null,
+      analyticsLoading: false,
+      analyticsError: "",
+      analyticsData: null,
+      editModal: false,
+      editError: "",
+      savingEdit: false,
+      editForm: { id: null, slug: "", target_url: "", title: "", expires_at: "" },
+      deleteModal: null,
+      deleting: false,
+
+      init() {
+        this.fetchLinks();
+      },
+
+      showNotice(msg) {
+        this.notice = msg;
+        clearTimeout(this._noticeTimer);
+        this._noticeTimer = setTimeout(() => {
+          this.notice = "";
+        }, 3500);
+      },
+
+      setFilter(status) {
+        this.statusFilter = status;
+        this.fetchLinks();
+      },
+
+      resetFilters() {
+        this.search = "";
+        this.statusFilter = "all";
+        this.fetchLinks();
+      },
+
+      statusLabel(status) {
+        if (status === "active") return "Aktif";
+        if (status === "inactive") return "Nonaktif";
+        return "Kedaluwarsa";
+      },
+
+      formatDate(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return iso;
+        return d.toLocaleString("id-ID", {
+          day: "2-digit",
+          month: "short",
+          year: "numeric",
+          hour: "2-digit",
+          minute: "2-digit"
+        });
+      },
+
+      toLocalDatetimeInput(iso) {
+        if (!iso) return "";
+        const d = new Date(iso);
+        if (Number.isNaN(d.getTime())) return "";
+        const pad = (n) => String(n).padStart(2, "0");
+        return `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}T${pad(d.getHours())}:${pad(d.getMinutes())}`;
+      },
+
+      toUtcIso(localValue) {
+        if (!localValue) return null;
+        const d = new Date(localValue);
+        if (Number.isNaN(d.getTime())) return null;
+        return d.toISOString();
+      },
+
+      async fetchLinks() {
+        this.loading = true;
+        this.loadError = "";
+        try {
+          const params = new URLSearchParams({
+            q: this.search,
+            status: this.statusFilter
+          });
+          const res = await fetch("/api/links?" + params.toString(), { credentials: "same-origin" });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          if (!res.ok) {
+            throw new Error("Server mengembalikan status " + res.status);
+          }
+          const data = await res.json();
+          this.links = data.items;
+          this.summary = data.summary;
+        } catch (err) {
+          this.loadError = err.message || "Tidak dapat terhubung ke server.";
+        } finally {
+          this.loading = false;
+        }
+      },
+
+      async createLink() {
+        this.formError = "";
+        this.submitting = true;
+        try {
+          const payload = {
+            target_url: this.createForm.target_url,
+            slug: this.createForm.slug || null,
+            title: this.createForm.title,
+            expires_at: this.toUtcIso(this.createForm.expires_at)
+          };
+          const res = await fetch("/api/links", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          const data = await res.json();
+          if (!res.ok) {
+            this.formError = data.detail || "Gagal membuat tautan.";
+            return;
+          }
+          this.createForm = { target_url: "", slug: "", title: "", expires_at: "" };
+          this.showNotice("Tautan /" + data.slug + " berhasil dibuat.");
+          await this.fetchLinks();
+        } catch (err) {
+          this.formError = "Terjadi gangguan jaringan saat menyimpan tautan.";
+        } finally {
+          this.submitting = false;
+        }
+      },
+
+      async copyLink(link) {
+        try {
+          await navigator.clipboard.writeText(link.short_url);
+          this.copiedId = link.id;
+          this.showNotice("Disalin: " + link.short_url);
+          setTimeout(() => {
+            if (this.copiedId === link.id) this.copiedId = null;
+          }, 1800);
+        } catch (err) {
+          window.prompt("Salin tautan secara manual:", link.short_url);
+        }
+      },
+
+      openQrModal(link) {
+        this.closeModals();
+        this.qrModal = link;
+      },
+
+      async openAnalyticsModal(link) {
+        this.closeModals();
+        this.analyticsTarget = link;
+        this.analyticsModal = true;
+        this.analyticsLoading = true;
+        this.analyticsError = "";
+        this.analyticsData = null;
+        try {
+          const res = await fetch(`/api/links/${link.id}/analytics`, { credentials: "same-origin" });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          const data = await res.json();
+          if (!res.ok) {
+            this.analyticsError = data.detail || "Gagal memuat statistik.";
+            return;
+          }
+          this.analyticsData = data;
+        } catch (err) {
+          this.analyticsError = "Tidak dapat mengambil data statistik.";
+        } finally {
+          this.analyticsLoading = false;
+        }
+      },
+
+      openEditModal(link) {
+        this.closeModals();
+        this.editError = "";
+        this.editForm = {
+          id: link.id,
+          slug: link.slug,
+          target_url: link.target_url,
+          title: link.title || "",
+          expires_at: this.toLocalDatetimeInput(link.expires_at)
+        };
+        this.editModal = true;
+      },
+
+      async saveEdit() {
+        this.editError = "";
+        this.savingEdit = true;
+        try {
+          const payload = {
+            slug: this.editForm.slug,
+            target_url: this.editForm.target_url,
+            title: this.editForm.title,
+            expires_at: this.editForm.expires_at ? this.toUtcIso(this.editForm.expires_at) : ""
+          };
+          const res = await fetch(`/api/links/${this.editForm.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify(payload)
+          });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          const data = await res.json();
+          if (!res.ok) {
+            this.editError = data.detail || "Gagal memperbarui tautan.";
+            return;
+          }
+          this.editModal = false;
+          this.showNotice("Perubahan untuk /" + data.slug + " tersimpan.");
+          await this.fetchLinks();
+        } catch (err) {
+          this.editError = "Terjadi gangguan jaringan saat memperbarui tautan.";
+        } finally {
+          this.savingEdit = false;
+        }
+      },
+
+      async toggleActive(link) {
+        this.formError = "";
+        try {
+          const res = await fetch(`/api/links/${link.id}`, {
+            method: "PATCH",
+            headers: { "Content-Type": "application/json" },
+            credentials: "same-origin",
+            body: JSON.stringify({ is_active: !link.is_active })
+          });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          if (!res.ok) {
+            const data = await res.json();
+            this.formError = data.detail || "Gagal mengubah status tautan.";
+            return;
+          }
+          this.showNotice(link.is_active ? "Tautan dinonaktifkan." : "Tautan diaktifkan kembali.");
+          await this.fetchLinks();
+        } catch (err) {
+          this.formError = "Terjadi gangguan jaringan saat mengubah status.";
+        }
+      },
+
+      openDeleteModal(link) {
+        this.closeModals();
+        this.deleteModal = link;
+      },
+
+      async confirmDelete() {
+        if (!this.deleteModal) return;
+        this.deleting = true;
+        try {
+          const slug = this.deleteModal.slug;
+          const res = await fetch(`/api/links/${this.deleteModal.id}`, {
+            method: "DELETE",
+            credentials: "same-origin"
+          });
+          if (res.status === 401) {
+            window.location.href = "/login";
+            return;
+          }
+          if (!res.ok) {
+            this.formError = "Gagal menghapus tautan.";
+            return;
+          }
+          this.deleteModal = null;
+          this.showNotice("Tautan /" + slug + " telah dihapus.");
+          await this.fetchLinks();
+        } catch (err) {
+          this.formError = "Terjadi gangguan jaringan saat menghapus tautan.";
+        } finally {
+          this.deleting = false;
+        }
+      },
+
+      closeModals() {
+        this.qrModal = null;
+        this.analyticsModal = false;
+        this.editModal = false;
+        this.deleteModal = null;
+      }
+    };
+  }
+</script>
+{% endblock %}
