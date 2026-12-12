@@ -2,31 +2,17 @@
 {% block title %}{{ code }} | {{ heading }}{% endblock %}
 
 {% block body %}
-<header class="site-header">
-  <div class="container header-inner">
-    <div class="brand-group">
-      <a href="{{ home_url }}" class="wordmark"><span class="wordmark-slash">/</span>go.hryalabs</a>
-    </div>
-    <nav class="header-nav" aria-label="Pengaturan tampilan">
-      <button type="button" class="btn btn-sm" onclick="window.toggleHryagoTheme()">
-        <span data-theme-label>Mode Gelap</span>
-      </button>
-    </nav>
-  </div>
-</header>
-
 <main id="main-content" class="centered-page">
-  <section class="error-card" aria-labelledby="error-heading">
-    <p class="error-code">HTTP {{ code }}</p>
-    <h1 id="error-heading" class="page-title">{{ heading }}</h1>
-    <p class="page-subtitle" style="margin-bottom: 1.25rem;">{{ message }}</p>
-    <a href="{{ home_url }}" class="btn btn-primary">Kembali ke Halaman Utama</a>
-  </section>
-</main>
+  <div class="auth-shell">
+    <div class="auth-intro">
+      <p class="auth-kicker">HTTP {{ code }} / go.hryalabs.web.id</p>
+      <h1 class="auth-heading">{{ heading }}</h1>
+      <p class="auth-desc">{{ message }}</p>
+    </div>
 
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <span>go.hryalabs.web.id</span>
+    <section class="auth-card" aria-label="Navigasi keluar">
+      <a href="{{ home_url }}" class="btn btn-primary" style="width: 100%;">Kembali ke Halaman Utama</a>
+    </section>
   </div>
-</footer>
+</main>
 {% endblock %}

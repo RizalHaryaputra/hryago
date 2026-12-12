@@ -1,48 +1,53 @@
 {% extends "base.html" %}
-{% block title %}Login Admin | go.hryalabs.web.id{% endblock %}
+{% block title %}Masuk | hryago{% endblock %}
 
 {% block body %}
-<header class="site-header">
-  <div class="container header-inner">
-    <div class="brand-group">
-      <a href="/login" class="wordmark"><span class="wordmark-slash">/</span>go.hryalabs</a>
-    </div>
-    <nav class="header-nav" aria-label="Pengaturan tampilan">
-      <button type="button" class="btn btn-sm" onclick="window.toggleHryagoTheme()">
-        <span data-theme-label>Mode Gelap</span>
-      </button>
-    </nav>
-  </div>
-</header>
-
 <main id="main-content" class="centered-page">
-  <section class="auth-card" aria-labelledby="login-heading">
-    <h1 id="login-heading" class="page-title">Masuk ke Dashboard</h1>
-    <p class="page-subtitle">Gunakan kredensial admin untuk mengelola tautan di {{ base_url }}.</p>
-
-    {% if error %}
-    <div class="alert alert-error" role="alert" style="margin-top: 1rem;">
-      {{ error }}
+  <div class="auth-shell">
+    <div class="auth-intro">
+      <p class="auth-kicker">Self-hosted shortlink</p>
+      <h1 class="auth-heading">hryago</h1>
+      <p class="auth-desc">Masuk untuk mengelola tautan pendek dan QR Code di {{ base_url }}.</p>
     </div>
-    {% endif %}
 
-    <form method="post" action="/login" style="display: flex; flex-direction: column; gap: 1rem; margin-top: 1.25rem;">
-      <div class="field">
-        <label for="username">Username</label>
-        <input id="username" name="username" type="text" class="input" value="{{ username }}" autocomplete="username" required autofocus>
-      </div>
-      <div class="field">
-        <label for="password">Password</label>
-        <input id="password" name="password" type="password" class="input" autocomplete="current-password" required>
-      </div>
-      <button type="submit" class="btn btn-primary">Masuk ke Dashboard</button>
-    </form>
-  </section>
-</main>
+    <section class="auth-card" aria-label="Login admin">
+      <form method="post" action="/login" style="display: flex; flex-direction: column; gap: 1rem;">
+        <div class="field">
+          <label for="username">Username</label>
+          <input
+            id="username"
+            name="username"
+            type="text"
+            class="input"
+            placeholder="hrya"
+            value="{{ username }}"
+            autocomplete="username"
+            required
+            autofocus
+          >
+        </div>
+        <div class="field">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            name="password"
+            type="password"
+            class="input"
+            placeholder="Masukkan password admin"
+            autocomplete="current-password"
+            required
+          >
+        </div>
 
-<footer class="site-footer">
-  <div class="container footer-inner">
-    <span>go.hryalabs.web.id</span>
+        {% if error %}
+        <div class="alert alert-error" role="alert">
+          {{ error }}
+        </div>
+        {% endif %}
+
+        <button type="submit" class="btn btn-primary" style="width: 100%;">Masuk ke Dashboard</button>
+      </form>
+    </section>
   </div>
-</footer>
+</main>
 {% endblock %}

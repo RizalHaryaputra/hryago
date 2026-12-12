@@ -2,40 +2,18 @@
 <html lang="id">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}go.hryalabs.web.id{% endblock %}</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="color-scheme" content="dark">
+  <meta name="theme-color" content="#111315">
+  <title>{% block title %}hryago | go.hryalabs.web.id{% endblock %}</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=Plus+Jakarta+Sans:wght@400;600;700&display=swap">
-  <link rel="stylesheet" href="/static/app.css?v=2">
-  <script>
-    (function () {
-      var saved = localStorage.getItem("hryago_theme");
-      var preferred = window.matchMedia && window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
-      document.documentElement.setAttribute("data-theme", saved || preferred);
-    })();
-  </script>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap">
+  <link rel="stylesheet" href="/static/app.css?v=3">
   {% block head_extra %}{% endblock %}
 </head>
 <body>
   <a href="#main-content" class="skip-link">Langsung ke konten utama</a>
   {% block body %}{% endblock %}
-  <script>
-    window.toggleHryagoTheme = function () {
-      var current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      var next = current === "dark" ? "light" : "dark";
-      document.documentElement.setAttribute("data-theme", next);
-      localStorage.setItem("hryago_theme", next);
-      document.querySelectorAll("[data-theme-label]").forEach(function (el) {
-        el.textContent = next === "dark" ? "Mode Terang" : "Mode Gelap";
-      });
-    };
-    document.addEventListener("DOMContentLoaded", function () {
-      var current = document.documentElement.getAttribute("data-theme") === "dark" ? "dark" : "light";
-      document.querySelectorAll("[data-theme-label]").forEach(function (el) {
-        el.textContent = current === "dark" ? "Mode Terang" : "Mode Gelap";
-      });
-    });
-  </script>
 </body>
 </html>
