@@ -134,16 +134,31 @@ def health_check() -> dict[str, str]:
     return {"status": "ok"}
 
 
-@app.get("/")
-def root_redirect() -> RedirectResponse:
-    target = settings.root_redirect_url or "/admin"
-    return RedirectResponse(url=target, status_code=status.HTTP_307_TEMPORARY_REDIRECT)
+@app.get("/", response_class=HTMLResponse)
+def admin_dashboard(request: Request):
+    user = get_authenticated_user(request)
+    if not user:
+        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
+    return templates.TemplateResponse(
+        request=request,
+        name="admin.html",
+        context={
+            "user": user,
+            "base_url": settings.base_url,
+            "base_host": settings.base_host or "go.hryalabs.web.id",
+        },
+    )
+
+
+@app.get("/admin")
+def legacy_admin_redirect() -> RedirectResponse:
+    return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
 
 
 @app.get("/login", response_class=HTMLResponse)
 def login_page(request: Request):
     if get_authenticated_user(request):
-        return RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+        return RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
     return templates.TemplateResponse(
         request=request,
         name="login.html",
@@ -170,7 +185,7 @@ def login_submit(
         )
 
     token = create_session_token(username.strip())
-    response = RedirectResponse(url="/admin", status_code=status.HTTP_303_SEE_OTHER)
+    response = RedirectResponse(url="/", status_code=status.HTTP_303_SEE_OTHER)
     response.set_cookie(
         key=SESSION_COOKIE_NAME,
         value=token,
@@ -187,22 +202,6 @@ def logout_submit() -> RedirectResponse:
     response = RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
     response.delete_cookie(key=SESSION_COOKIE_NAME, httponly=True, samesite="lax")
     return response
-
-
-@app.get("/admin", response_class=HTMLResponse)
-def admin_dashboard(request: Request):
-    user = get_authenticated_user(request)
-    if not user:
-        return RedirectResponse(url="/login", status_code=status.HTTP_303_SEE_OTHER)
-    return templates.TemplateResponse(
-        request=request,
-        name="admin.html",
-        context={
-            "user": user,
-            "base_url": settings.base_url,
-            "base_host": settings.base_host or "go.hryalabs.web.id",
-        },
-    )
 
 
 @app.get("/api/links")

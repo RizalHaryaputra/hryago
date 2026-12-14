@@ -28,21 +28,30 @@ def _login(client: TestClient) -> None:
         follow_redirects=False,
     )
     assert res.status_code == 303
-    assert res.headers["location"] == "/admin"
+    assert res.headers["location"] == "/"
 
 
-def test_health_and_root_redirect(client: TestClient):
+def test_health_and_root_dashboard_flow(client: TestClient):
     res = client.get("/health")
     assert res.status_code == 200
     assert res.json() == {"status": "ok"}
 
-    root = client.get("/", follow_redirects=False)
-    assert root.status_code == 307
-    assert root.headers["location"] == "https://hryalabs.web.id"
+    root_unauth = client.get("/", follow_redirects=False)
+    assert root_unauth.status_code == 303
+    assert root_unauth.headers["location"] == "/login"
+
+    legacy_admin = client.get("/admin", follow_redirects=False)
+    assert legacy_admin.status_code == 303
+    assert legacy_admin.headers["location"] == "/"
+
+    _login(client)
+    root_auth = client.get("/", follow_redirects=False)
+    assert root_auth.status_code == 200
+    assert "Pendekkan URL baru" in root_auth.text
 
 
 def test_admin_requires_auth(client: TestClient):
-    res = client.get("/admin", follow_redirects=False)
+    res = client.get("/", follow_redirects=False)
     assert res.status_code == 303
     assert res.headers["location"] == "/login"
 
