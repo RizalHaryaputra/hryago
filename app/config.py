@@ -17,6 +17,8 @@ RESERVED_SLUGS = frozenset(
         "static",
         "favicon.ico",
         "favicon.svg",
+        "manifest.webmanifest",
+        "sw.js",
         "robots.txt",
         "sitemap.xml",
     }

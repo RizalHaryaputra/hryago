@@ -49,6 +49,18 @@ def test_health_and_root_dashboard_flow(client: TestClient):
     assert root_auth.status_code == 200
     assert "Pendekkan URL baru" in root_auth.text
 
+    manifest = client.get("/manifest.webmanifest")
+    assert manifest.status_code == 200
+    assert manifest.json()["display"] == "standalone"
+
+    sw = client.get("/sw.js")
+    assert sw.status_code == 200
+    assert "javascript" in sw.headers["content-type"]
+
+    icon = client.get("/static/icons/icon-192.png")
+    assert icon.status_code == 200
+    assert icon.content[:8] == b"\x89PNG\r\n\x1a\n"
+
 
 def test_admin_requires_auth(client: TestClient):
     res = client.get("/", follow_redirects=False)
