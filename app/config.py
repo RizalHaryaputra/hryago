@@ -16,6 +16,7 @@ RESERVED_SLUGS = frozenset(
         "health",
         "static",
         "favicon.ico",
+        "favicon.svg",
         "robots.txt",
         "sitemap.xml",
     }

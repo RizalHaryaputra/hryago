@@ -153,7 +153,7 @@ select:disabled {
 
 .brand-group {
   display: flex;
-  align-items: baseline;
+  align-items: center;
   gap: 0.6rem;
   min-width: 0;
 }
@@ -995,6 +995,12 @@ main.main-content {
 
 .auth-intro {
   margin-bottom: 1.5rem;
+}
+
+.auth-brand-row {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
 }
 
 .auth-kicker {

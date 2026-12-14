@@ -5,8 +5,14 @@
 <main id="main-content" class="centered-page">
   <div class="auth-shell">
     <div class="auth-intro">
-      <p class="auth-kicker">Self-hosted shortlink</p>
-      <h1 class="auth-heading">hryago</h1>
+      <div class="auth-brand-row">
+        {% set brand_size = 40 %}
+        {% include "_brand_mark.html" %}
+        <div>
+          <p class="auth-kicker">Self-hosted shortlink</p>
+          <h1 class="auth-heading">hryago</h1>
+        </div>
+      </div>
       <p class="auth-desc">Masuk untuk mengelola tautan pendek dan QR Code di {{ base_url }}.</p>
     </div>
 

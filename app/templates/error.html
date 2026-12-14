@@ -5,8 +5,14 @@
 <main id="main-content" class="centered-page">
   <div class="auth-shell">
     <div class="auth-intro">
-      <p class="auth-kicker">HTTP {{ code }} / go.hryalabs.web.id</p>
-      <h1 class="auth-heading">{{ heading }}</h1>
+      <div class="auth-brand-row">
+        {% set brand_size = 36 %}
+        {% include "_brand_mark.html" %}
+        <div>
+          <p class="auth-kicker">HTTP {{ code }} / go.hryalabs.web.id</p>
+          <h1 class="auth-heading">{{ heading }}</h1>
+        </div>
+      </div>
       <p class="auth-desc">{{ message }}</p>
     </div>
 
